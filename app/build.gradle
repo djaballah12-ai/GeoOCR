@@ -1,0 +1,56 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'dz.tebessa.mapper'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'dz.tebessa.mapper'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0'
+
+        // Reduces native library size. Most modern Android phones are arm64.
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+    }
+
+    buildTypes {
+        debug { minifyEnabled false }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+    packaging {
+        resources {
+            excludes += ['/META-INF/{AL2.0,LGPL2.1}', '/META-INF/DEPENDENCIES']
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core-ktx:1.16.0'
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'androidx.activity:activity-ktx:1.10.1'
+    implementation 'androidx.exifinterface:exifinterface:1.4.1'
+
+    // MapLibre Native Android
+    implementation 'org.maplibre.gl:android-sdk:11.11.0'
+
+    // OpenCV Android AAR from Maven Central
+    implementation 'org.opencv:opencv:4.13.0'
+
+    // Tesseract 5.x Android wrapper. Language data is downloaded on first OCR use.
+    implementation 'cz.adaptech.tesseract4android:tesseract4android:4.9.0'
+}
