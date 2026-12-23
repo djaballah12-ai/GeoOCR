@@ -1,3 +1,3 @@
--keep class cz.adaptech.tesseract4android.** { *; }
+-keep class com.googlecode.tesseract.android.** { *; }
 -keep class org.opencv.** { *; }
 -keepclasseswithmembernames class * { native <methods>; }
