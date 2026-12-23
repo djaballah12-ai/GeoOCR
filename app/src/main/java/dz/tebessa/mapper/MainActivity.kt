@@ -119,9 +119,14 @@ class MainActivity : AppCompatActivity(), LocationListener {
         mapView = MapView(this)
         root.addView(mapView, FrameLayout.LayoutParams(-1, -1))
         mapView.onCreate(savedInstanceState)
+        mapView.addOnDidFailLoadingMapListener { errorMessage ->
+            runOnUiThread {
+                toast("MapLibre: تعذر تحميل الخريطة — $errorMessage")
+            }
+        }
         mapView.getMapAsync { mapInstance ->
             map = mapInstance
-            mapInstance.setStyle(Style.Builder().fromUri(HYBRID_REFERENCE_STYLE)) { style ->
+            mapInstance.setStyle(Style.Builder().fromJson(BASE_STYLE_JSON)) { style ->
                 currentStyle = style
                 addSatelliteRaster(style)
                 addDraftLayers(style)
@@ -173,7 +178,7 @@ class MainActivity : AppCompatActivity(), LocationListener {
         })
 
         val attribution = TextView(this).apply {
-            text = "© Esri — Sources: Esri, Maxar, GIS User Community  |  MapLibre"
+            text = "© Esri — Sources: Esri, Maxar, HERE, Garmin, OpenStreetMap contributors  |  MapLibre"
             textSize = 10f
             setTextColor(Color.WHITE)
             setBackgroundColor(0x99000000.toInt())
@@ -187,16 +192,45 @@ class MainActivity : AppCompatActivity(), LocationListener {
     }
 
     private fun addSatelliteRaster(style: Style) {
+        // Esri World Imagery: satellite/aerial imagery.
+        // Transparent Esri reference overlays: place names/boundaries and roads.
         runCatching {
-            val sourceId = "esri-imagery-source"
-            if (style.getSource(sourceId) == null) {
-                style.addSource(RasterSource(sourceId,
-                    "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", 256))
-                val raster = org.maplibre.android.style.layers.RasterLayer("esri-imagery-layer", sourceId)
-                val below = style.layers.firstOrNull { it !is BackgroundLayer }?.id
-                if (below != null) style.addLayerBelow(raster, below) else style.addLayer(raster)
-            }
-        }.onFailure { toast("تعذر تهيئة صور Esri: ${it.message}") }
+            addEsriRasterLayer(
+                style,
+                "esri-imagery-source",
+                "esri-imagery-layer",
+                "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+            )
+            addEsriRasterLayer(
+                style,
+                "esri-places-source",
+                "esri-places-layer",
+                "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+            )
+            addEsriRasterLayer(
+                style,
+                "esri-transport-source",
+                "esri-transport-layer",
+                "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}"
+            )
+        }.onFailure { error ->
+            android.util.Log.e("TebessaMap", "Failed to add Esri layers", error)
+            toast("تعذر تهيئة طبقات Esri: ${error.message}")
+        }
+    }
+
+    private fun addEsriRasterLayer(
+        style: Style,
+        sourceId: String,
+        layerId: String,
+        tileTemplate: String
+    ) {
+        if (style.getSource(sourceId) == null) {
+            style.addSource(RasterSource(sourceId, tileTemplate, 256))
+        }
+        if (style.getLayer(layerId) == null) {
+            style.addLayer(org.maplibre.android.style.layers.RasterLayer(layerId, sourceId))
+        }
     }
 
     private fun addDraftLayers(style: Style) {
@@ -614,6 +648,16 @@ class MainActivity : AppCompatActivity(), LocationListener {
 
     companion object {
         // Esri Hybrid Reference Layer style, with World Imagery raster inserted beneath its labels/roads.
-        private const val HYBRID_REFERENCE_STYLE = "https://cdn.arcgis.com/sharing/rest/content/items/30d6b8271e1849cd9c3042060001f425/resources/styles/root.json"
+        private const val BASE_STYLE_JSON = """{
+            "version": 8,
+            "sources": {},
+            "layers": [
+                {
+                    "id": "background",
+                    "type": "background",
+                    "paint": { "background-color": "#20252b" }
+                }
+            ]
+        }"""
     }
 }
